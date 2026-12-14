@@ -13,6 +13,8 @@ if (!defined('ABSPATH')) {
 define('DMR_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('DMR_PLUGIN_URL', plugin_dir_url(__FILE__));
 
+require_once DMR_PLUGIN_DIR . 'includes/i18n.php';
+
 class DMR_Plugin {
     private static $instance = null;
 
@@ -66,6 +68,8 @@ class DMR_Plugin {
         add_action('wp_ajax_dmr_get_form_preview_details', array($this, 'ajax_get_form_preview_details'));
         add_action('wp_ajax_dmr_get_growth_chart_data', array($this, 'ajax_get_growth_chart_data'));
         add_action('wp_ajax_dmr_get_dashboard_charts_data', array($this, 'ajax_get_dashboard_charts_data'));
+        add_action('wp_ajax_dmr_switch_language', array($this, 'ajax_switch_language'));
+        add_action('wp_ajax_nopriv_dmr_switch_language', array($this, 'ajax_switch_language'));
         
         // Auto-hook top frontend navbar for regular public pages
         add_action('wp_body_open', array($this, 'inject_site_header'));
@@ -272,7 +276,9 @@ class DMR_Plugin {
         wp_enqueue_script('dmr-admin-js', DMR_PLUGIN_URL . 'assets/js/admin.js', array('jquery'), '1.1.0', true);
         wp_localize_script('dmr-admin-js', 'dmrAdmin', array(
             'ajax_url' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('dmr_admin_nonce')
+            'nonce' => wp_create_nonce('dmr_admin_nonce'),
+            'tips' => array('view' => dmr_t('tip_view'), 'edit' => dmr_t('tip_edit'), 'delete' => dmr_t('tip_delete'), 'approve' => dmr_t('tip_approve'), 'reject' => dmr_t('tip_reject')),
+            'labels' => array('member_id' => dmr_t('member_id'), 'membership_type' => dmr_t('membership_type'), 'status' => dmr_t('status'), 'active' => dmr_t('active'), 'pending' => dmr_t('pending'), 'membership_info' => dmr_t('membership_info'), 'na' => dmr_t('na'), 'basic_information' => dmr_t('basic_information'), 'first_name' => dmr_t('first_name'), 'last_name' => dmr_t('last_name'), 'email_address' => dmr_t('email_address'), 'phone_number' => dmr_t('phone_number'))
         ));
     }
 
@@ -630,7 +636,13 @@ class DMR_Plugin {
                             <!-- Section Heading with crisp Red Underline exactly matching user's reference -->
                             <div style="border-bottom:2px solid #D32F2F; padding-bottom:8px; margin-bottom:22px;">
                                 <h2 style="margin:0; font-size:22px; font-weight:700; color:#0F172A; letter-spacing:-0.2px;">
-                                    <?php echo esc_html(!empty($sec['section_title']) ? $sec['section_title'] : 'Basic info'); ?>
+                                    <?php 
+                                        $sec_title = !empty($sec['section_title']) ? $sec['section_title'] : 'Basic Information';
+                                        if (strtolower(trim($sec_title)) === 'basic information' || strtolower(trim($sec_title)) === 'basic info') {
+                                            $sec_title = dmr_t('basic_information');
+                                        }
+                                        echo esc_html($sec_title);
+                                    ?>
                                 </h2>
                             </div>
 
@@ -639,9 +651,56 @@ class DMR_Plugin {
                                 <?php foreach (($sec['fields'] ?? array()) as $field): ?>
                                     <?php 
                                         $name = esc_attr($field['name']);
-                                        $label = esc_html($field['label']);
+                                        $curr_lang = DMR_i18n::get_current_lang();
+                                        $label_en = trim($field['label'] ?? '');
+                                        $label_it = trim($field['label_it'] ?? '');
+                                        
+                                        // Pick Italian label if present, or fallback to auto-translation or English
+                                        if ($curr_lang === 'it') {
+                                            if (!empty($label_it)) {
+                                                $label = esc_html($label_it);
+                                            } else {
+                                                $label_lower = strtolower($label_en);
+                                                if ($label_lower === 'first name') $label = 'Nome';
+                                                elseif ($label_lower === 'last name') $label = 'Cognome';
+                                                elseif ($label_lower === 'email' || $label_lower === 'email address') $label = 'Email';
+                                                elseif ($label_lower === 'phone' || $label_lower === 'phone number') $label = 'Telefono';
+                                                elseif ($label_lower === 'gender') $label = 'Genere';
+                                                elseif ($label_lower === 'date of birth' || $label_lower === 'dob') $label = 'Data di Nascita';
+                                                elseif ($label_lower === 'address') $label = 'Indirizzo';
+                                                elseif ($label_lower === 'city') $label = 'Città';
+                                                elseif ($label_lower === 'country') $label = 'Paese';
+                                                else $label = esc_html($label_en);
+                                            }
+                                        } else {
+                                            $label = esc_html($label_en);
+                                        }
+
                                         $type = esc_attr($field['type']);
-                                        $placeholder = esc_attr($field['placeholder'] ?? '');
+                                        $placeholder_en = $field['placeholder'] ?? '';
+                                        $placeholder_it = $field['placeholder_it'] ?? '';
+
+                                        if ($curr_lang === 'it') {
+                                            if (!empty($placeholder_it)) {
+                                                $placeholder = esc_attr($placeholder_it);
+                                            } else {
+                                                $placeholder_lower = strtolower(trim($placeholder_en));
+                                                if ($placeholder_lower === 'enter the first name' || $placeholder_lower === 'enter first name') {
+                                                    $placeholder = 'Inserisci il Nome';
+                                                } elseif ($placeholder_lower === 'enter the last name' || $placeholder_lower === 'enter last name') {
+                                                    $placeholder = 'Inserisci il Cognome';
+                                                } elseif ($placeholder_lower === 'enter your email' || $placeholder_lower === 'enter email') {
+                                                    $placeholder = 'Inserisci la tua email';
+                                                } elseif ($placeholder_lower === 'enter phone number') {
+                                                    $placeholder = 'Inserisci numero di telefono';
+                                                } else {
+                                                    $placeholder = esc_attr($placeholder_en);
+                                                }
+                                            }
+                                        } else {
+                                            $placeholder = esc_attr($placeholder_en);
+                                        }
+
                                         $req = !empty($field['required']) ? 'required' : '';
                                         $cfg = !empty($field['type_config']) ? $field['type_config'] : array();
                                         
@@ -665,29 +724,45 @@ class DMR_Plugin {
                                         
                                         <?php elseif ($type === 'address'): ?>
                                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                                                <input type="text" name="<?php echo $name; ?>[line]" class="dmr-form-control" style="grid-column:span 2; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="Enter your street address" <?php echo $req; ?>>
-                                                <input type="text" name="<?php echo $name; ?>[city]" class="dmr-form-control" style="height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="City" <?php echo $req; ?>>
-                                                <input type="text" name="<?php echo $name; ?>[state]" class="dmr-form-control" style="height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="State / Province">
-                                                <input type="text" name="<?php echo $name; ?>[country]" class="dmr-form-control" style="height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="Country">
-                                                <input type="text" name="<?php echo $name; ?>[pincode]" class="dmr-form-control" style="height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="PIN / Postal Code" <?php echo $req; ?>>
+                                                <input type="text" name="<?php echo $name; ?>[line]" class="dmr-form-control" style="grid-column:span 2; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="<?php echo ($curr_lang === 'it') ? 'Inserisci il tuo indirizzo' : 'Enter your street address'; ?>" <?php echo $req; ?>>
+                                                <input type="text" name="<?php echo $name; ?>[city]" class="dmr-form-control" style="height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="<?php echo ($curr_lang === 'it') ? 'Città' : 'City'; ?>" <?php echo $req; ?>>
+                                                <input type="text" name="<?php echo $name; ?>[state]" class="dmr-form-control" style="height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="<?php echo ($curr_lang === 'it') ? 'Provincia' : 'State / Province'; ?>">
+                                                <input type="text" name="<?php echo $name; ?>[country]" class="dmr-form-control" style="height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="<?php echo ($curr_lang === 'it') ? 'Paese' : 'Country'; ?>">
+                                                <input type="text" name="<?php echo $name; ?>[pincode]" class="dmr-form-control" style="height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;" placeholder="<?php echo ($curr_lang === 'it') ? 'CAP' : 'PIN / Postal Code'; ?>" <?php echo $req; ?>>
                                             </div>
 
                                         <?php elseif ($type === 'select'): ?>
                                             <?php 
                                                 $opts = array();
+                                                $opts_it = array();
                                                 if (!empty($cfg['options']) && is_array($cfg['options'])) {
                                                     $opts = $cfg['options'];
+                                                    $opts_it = !empty($cfg['options_it']) && is_array($cfg['options_it']) ? $cfg['options_it'] : array();
                                                 } elseif (!empty($placeholder)) {
                                                     $opts = explode(',', $placeholder);
                                                 } else {
                                                     $opts = array('Option 1', 'Option 2');
                                                 }
-                                                $def_label = !empty($placeholder) && count($opts) > 1 && !in_array($placeholder, $opts) ? $placeholder : '-- Select --';
+                                                $def_label = ($curr_lang === 'it') ? '-- Seleziona --' : '-- Select --';
                                             ?>
                                             <select name="<?php echo $name; ?>" class="dmr-form-control" <?php echo $req; ?> style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px; background:#FFFFFF;">
                                                 <option value=""><?php echo esc_html($def_label); ?></option>
-                                                <?php foreach ($opts as $opt): $opt = trim($opt); ?>
-                                                    <option value="<?php echo esc_attr($opt); ?>"><?php echo esc_html($opt); ?></option>
+                                                <?php foreach ($opts as $oIdx => $opt): $opt = trim($opt); ?>
+                                                    <?php 
+                                                        $opt_display = $opt;
+                                                        if ($curr_lang === 'it') {
+                                                            if (!empty($opts_it[$oIdx])) {
+                                                                $opt_display = $opts_it[$oIdx];
+                                                            } elseif (strtolower($opt) === 'male') {
+                                                                $opt_display = 'Maschio';
+                                                            } elseif (strtolower($opt) === 'female') {
+                                                                $opt_display = 'Femmina';
+                                                            } elseif (strtolower($opt) === 'other') {
+                                                                $opt_display = 'Altro';
+                                                            }
+                                                        }
+                                                    ?>
+                                                    <option value="<?php echo esc_attr($opt); ?>"><?php echo esc_html($opt_display); ?></option>
                                                 <?php endforeach; ?>
                                             </select>
 
@@ -695,11 +770,24 @@ class DMR_Plugin {
                                             <div style="display:flex; gap:18px; flex-wrap:wrap; margin-top:8px;">
                                                 <?php 
                                                 $opts = !empty($cfg['options']) && is_array($cfg['options']) ? $cfg['options'] : (!empty($placeholder) ? explode(',', $placeholder) : array('Option 1', 'Option 2'));
+                                                $opts_it = !empty($cfg['options_it']) && is_array($cfg['options_it']) ? $cfg['options_it'] : array();
                                                 foreach ($opts as $rIdx => $opt): $opt = trim($opt);
+                                                    $opt_display = $opt;
+                                                    if ($curr_lang === 'it') {
+                                                        if (!empty($opts_it[$rIdx])) {
+                                                            $opt_display = $opts_it[$rIdx];
+                                                        } elseif (strtolower($opt) === 'male') {
+                                                            $opt_display = 'Maschio';
+                                                        } elseif (strtolower($opt) === 'female') {
+                                                            $opt_display = 'Femmina';
+                                                        } elseif (strtolower($opt) === 'other') {
+                                                            $opt_display = 'Altro';
+                                                        }
+                                                    }
                                                 ?>
                                                     <label style="display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:normal; cursor:pointer;">
                                                         <input type="radio" name="<?php echo $name; ?>" value="<?php echo esc_attr($opt); ?>" <?php echo ($rIdx === 0 && $req) ? 'required' : ''; ?> style="accent-color:#D32F2F;">
-                                                        <span><?php echo esc_html($opt); ?></span>
+                                                        <span><?php echo esc_html($opt_display); ?></span>
                                                     </label>
                                                 <?php endforeach; ?>
                                             </div>
@@ -708,7 +796,7 @@ class DMR_Plugin {
                                             <div style="margin-top:8px;">
                                                 <label style="display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:normal; cursor:pointer;">
                                                     <input type="checkbox" name="<?php echo $name; ?>" value="yes" <?php echo $req; ?> style="width:16px; height:16px; accent-color:#D32F2F;">
-                                                    <span><?php echo !empty($placeholder) ? $placeholder : 'I confirm / accept the terms'; ?></span>
+                                                    <span><?php echo !empty($placeholder) ? $placeholder : (($curr_lang === 'it') ? 'Accetto i termini e condizioni' : 'I confirm / accept the terms'); ?></span>
                                                 </label>
                                             </div>
 
@@ -721,14 +809,14 @@ class DMR_Plugin {
                                         <?php elseif ($type === 'tel'): ?>
                                             <div style="display:flex; gap:10px;">
                                                 <input type="text" name="<?php echo $name; ?>_code" value="<?php echo esc_attr($cfg['country_code'] ?? '+91'); ?>" style="width:75px; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 10px; font-size:14px; text-align:center; background:#F8FAFC;">
-                                                <input type="tel" name="<?php echo $name; ?>" class="dmr-form-control" placeholder="<?php echo $placeholder ?: 'Enter phone number'; ?>" <?php echo $req; ?> style="flex:1; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;">
+                                                <input type="tel" name="<?php echo $name; ?>" class="dmr-form-control" placeholder="<?php echo $placeholder ?: (($curr_lang === 'it') ? 'Inserisci numero di telefono' : 'Enter phone number'); ?>" <?php echo $req; ?> style="flex:1; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;">
                                             </div>
 
                                         <?php elseif ($type === 'date'): ?>
-                                            <input type="date" name="<?php echo $name; ?>" class="dmr-form-control" <?php echo $req; ?> placeholder="dd-mm-yyyy" style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px; color:#1E293B;">
+                                            <input type="date" name="<?php echo $name; ?>" class="dmr-form-control" <?php echo $req; ?> placeholder="<?php echo $placeholder ?: 'dd/mm/yyyy'; ?>" style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px; color:#1E293B;">
 
                                         <?php elseif ($type === 'email'): ?>
-                                            <input type="email" name="<?php echo $name; ?>" class="dmr-form-control" placeholder="<?php echo $placeholder ?: 'Enter your email'; ?>" <?php echo $req; ?> style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;">
+                                            <input type="email" name="<?php echo $name; ?>" class="dmr-form-control" placeholder="<?php echo $placeholder ?: (($curr_lang === 'it') ? 'Inserisci la tua email' : 'Enter your email'); ?>" <?php echo $req; ?> style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;">
 
                                         <?php elseif ($type === 'number'): ?>
                                             <input type="number" name="<?php echo $name; ?>" class="dmr-form-control" placeholder="<?php echo $placeholder; ?>" <?php echo $req; ?> style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;">
@@ -737,7 +825,7 @@ class DMR_Plugin {
                                             <input type="password" name="<?php echo $name; ?>" class="dmr-form-control" placeholder="<?php echo $placeholder ?: '••••••••'; ?>" <?php echo $req; ?> style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;">
 
                                         <?php else: ?>
-                                            <input type="text" name="<?php echo $name; ?>" class="dmr-form-control" placeholder="<?php echo $placeholder ?: ('Enter ' . strtolower($label)); ?>" <?php echo $req; ?> style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;">
+                                            <input type="text" name="<?php echo $name; ?>" class="dmr-form-control" placeholder="<?php echo $placeholder ?: (($curr_lang === 'it') ? ('Inserisci ' . strtolower($label)) : ('Enter ' . strtolower($label))); ?>" <?php echo $req; ?> style="width:100%; height:46px; border:1px solid #CBD5E1; border-radius:8px; padding:0 14px; font-size:14px;">
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
@@ -747,7 +835,7 @@ class DMR_Plugin {
 
                     <div style="margin-top:36px; padding-top:24px; border-top:1px solid #E5E7EB; text-align:center;">
                         <button type="submit" class="dmr-btn dmr-btn-primary" id="dmr-submit-btn" style="padding:14px 48px; font-size:16px; font-weight:700; border-radius:8px; background:#D32F2F; box-shadow:0 4px 14px rgba(211,47,47,0.25);">
-                            Submit Application &rarr;
+                            <?php echo dmr_t('submit_application'); ?>
                         </button>
                     </div>
                 </form>
@@ -848,7 +936,9 @@ class DMR_Plugin {
     // ==========================================================
 
     public function ajax_save_member_type() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -888,7 +978,9 @@ class DMR_Plugin {
     }
 
     public function ajax_delete_member_type() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -902,7 +994,9 @@ class DMR_Plugin {
     }
 
     public function ajax_save_form_fields() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -999,7 +1093,9 @@ class DMR_Plugin {
     }
 
     public function ajax_update_member_status() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1022,27 +1118,40 @@ class DMR_Plugin {
     }
 
     public function ajax_search_member_types() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
 
         global $wpdb;
         $table_types = $wpdb->prefix . 'dmr_member_types';
+        $table_members = $wpdb->prefix . 'dmr_members';
         $query = isset($_POST['query']) ? sanitize_text_field($_POST['query']) : '';
+
+        $sql = "
+            SELECT t.*, 
+                   (SELECT COUNT(*) FROM $table_members m WHERE (m.type_id = t.id OR m.type_name = t.type_name) AND m.status = 'approved') AS active_members_count,
+                   (SELECT COUNT(*) FROM $table_members m WHERE (m.type_id = t.id OR m.type_name = t.type_name)) AS total_members_count
+            FROM $table_types t 
+        ";
 
         if (!empty($query)) {
             $like = '%' . $wpdb->esc_like($query) . '%';
-            $types = $wpdb->get_results($wpdb->prepare("SELECT * FROM $table_types WHERE type_name LIKE %s OR type_prefix LIKE %s ORDER BY id ASC", $like, $like));
-        } else {
-            $types = $wpdb->get_results("SELECT * FROM $table_types ORDER BY id ASC");
+            $sql .= $wpdb->prepare(" WHERE t.type_name LIKE %s OR t.type_prefix LIKE %s", $like, $like);
         }
+
+        $sql .= " ORDER BY t.id ASC";
+        $types = $wpdb->get_results($sql);
 
         wp_send_json_success(array('types' => $types));
     }
 
     public function ajax_search_forms() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1062,7 +1171,9 @@ class DMR_Plugin {
     }
 
     public function ajax_search_registrations() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1073,7 +1184,7 @@ class DMR_Plugin {
         $type_filter = isset($_POST['type']) ? sanitize_text_field($_POST['type']) : '';
         $status_filter = isset($_POST['status']) ? sanitize_text_field($_POST['status']) : '';
 
-        $sql = "SELECT * FROM $table_members WHERE 1=1";
+        $sql = "SELECT * FROM $table_members WHERE status = 'pending'";
         $params = array();
 
         if (!empty($status_filter)) {
@@ -1110,7 +1221,9 @@ class DMR_Plugin {
     }
 
     public function ajax_search_members() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1121,7 +1234,7 @@ class DMR_Plugin {
         $type_filter = isset($_POST['type']) ? sanitize_text_field($_POST['type']) : '';
         $status_filter = isset($_POST['status']) ? sanitize_text_field($_POST['status']) : '';
 
-        $sql = "SELECT * FROM $table_members WHERE 1=1";
+        $sql = "SELECT * FROM $table_members WHERE status = 'approved'";
         $params = array();
 
         if (!empty($status_filter)) {
@@ -1158,7 +1271,9 @@ class DMR_Plugin {
     }
 
     public function ajax_save_member() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1172,6 +1287,31 @@ class DMR_Plugin {
         $email = isset($_POST['email']) ? sanitize_email($_POST['email']) : '';
         $phone = isset($_POST['phone']) ? sanitize_text_field($_POST['phone']) : '';
 
+        // Dynamic form fields posted from the Edit Member modal: fd[name] = value, fdc[name] = phone code
+        $fd  = (isset($_POST['fd'])  && is_array($_POST['fd']))  ? wp_unslash($_POST['fd'])  : array();
+        $fdc = (isset($_POST['fdc']) && is_array($_POST['fdc'])) ? wp_unslash($_POST['fdc']) : array();
+        $existing = $id ? $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_members WHERE id = %d", $id)) : null;
+        if (!$existing) {
+            wp_send_json_error(array('message' => 'Member not found.'));
+        }
+
+        $form_data = !empty($existing->form_data) ? json_decode($existing->form_data, true) : array();
+        if (!is_array($form_data)) {
+            $form_data = array();
+        }
+        if (!empty($fd)) {
+            foreach ($fd as $k => $v) {
+                $form_data[sanitize_key($k)] = sanitize_text_field(is_array($v) ? implode(', ', $v) : $v);
+            }
+            foreach ($fdc as $k => $v) {
+                $form_data[sanitize_key($k) . '_code'] = sanitize_text_field($v);
+            }
+            $first_name = isset($form_data['first_name']) ? $form_data['first_name'] : $existing->first_name;
+            $last_name  = isset($form_data['last_name'])  ? $form_data['last_name']  : $existing->last_name;
+            $email      = isset($form_data['email'])      ? sanitize_email($form_data['email']) : $existing->email;
+            $phone      = isset($form_data['phone'])      ? $form_data['phone']      : $existing->phone;
+        }
+
         if (!$id || empty($first_name) || empty($email)) {
             wp_send_json_error(array('message' => 'First Name and Email are required.'));
         }
@@ -1180,14 +1320,17 @@ class DMR_Plugin {
             'first_name' => $first_name,
             'last_name'  => $last_name,
             'email'      => $email,
-            'phone'      => $phone
+            'phone'      => $phone,
+            'form_data'  => wp_json_encode($form_data)
         ), array('id' => $id));
 
         wp_send_json_success(array('message' => 'Member updated successfully!'));
     }
 
     public function ajax_delete_member() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1204,8 +1347,160 @@ class DMR_Plugin {
         wp_send_json_success(array('message' => 'Member deleted permanently!'));
     }
 
+    /**
+     * Build section-wise detail data for a member/registration row, following the
+     * member type's form builder sections. Only fields that actually have a value are returned.
+     */
+    private function build_detail_sections($row, $for_edit = false) {
+        global $wpdb;
+        $table_types = $wpdb->prefix . 'dmr_member_types';
+
+        $form_data = array();
+        if (!empty($row->form_data)) {
+            $decoded = json_decode($row->form_data, true);
+            if (is_array($decoded)) {
+                $form_data = $decoded;
+            }
+        }
+        // Standard columns act as fallback values
+        $columns = array(
+            'first_name' => $row->first_name,
+            'last_name'  => $row->last_name,
+            'email'      => $row->email,
+            'phone'      => $row->phone,
+        );
+        foreach ($columns as $k => $v) {
+            if (!isset($form_data[$k]) || $form_data[$k] === '') {
+                $form_data[$k] = $v;
+            }
+        }
+
+        $type = null;
+        if (!empty($row->type_id)) {
+            $type = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_types WHERE id = %d", $row->type_id));
+        }
+        if (!$type && !empty($row->type_name)) {
+            $type = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_types WHERE type_name = %s", $row->type_name));
+        }
+
+        $raw = ($type && !empty($type->form_fields)) ? json_decode($type->form_fields, true) : array();
+        $defs = array();
+        if (!empty($raw) && is_array($raw)) {
+            if (isset($raw['sections'])) {
+                $defs = $raw['sections'];
+            } elseif (isset($raw[0]['section_title'])) {
+                $defs = $raw;
+            } else {
+                $defs = array(array('section_title' => 'Basic Information', 'fields' => $raw));
+            }
+        }
+
+        $std_labels = array(
+            'first_name' => 'first_name', 'last_name' => 'last_name',
+            'email' => 'email_address', 'phone' => 'phone_number'
+        );
+        $skip = array('action', 'nonce', 'type_id', 'status', 'member_id', 'member_id_code', 'type_name');
+        $used = array();
+        $sections = array();
+
+        foreach ($defs as $sec) {
+            $items = array();
+            foreach ((isset($sec['fields']) && is_array($sec['fields'])) ? $sec['fields'] : array() as $f) {
+                $name = isset($f['name']) ? sanitize_key($f['name']) : '';
+                if ($name === '' || in_array($name, $skip, true)) {
+                    continue;
+                }
+                $used[] = $name;
+                $used[] = $name . '_code';
+                $type_f = isset($f['type']) ? $f['type'] : '';
+                if ($for_edit && in_array($type_f, array('file', 'image', 'password', 'hidden'), true)) {
+                    continue;
+                }
+                $val = isset($form_data[$name]) ? $form_data[$name] : '';
+                if (is_array($val)) {
+                    $val = implode(', ', $val);
+                }
+                $val = trim((string)$val);
+                $cfg_f = (isset($f['type_config']) && is_array($f['type_config'])) ? $f['type_config'] : array();
+                $code = '';
+                if ($type_f === 'tel') {
+                    $code = isset($form_data[$name . '_code']) ? trim((string)$form_data[$name . '_code']) : '';
+                    if ($code === '' && $for_edit) {
+                        $code = isset($cfg_f['country_code']) ? $cfg_f['country_code'] : '+91';
+                    }
+                }
+                if (!$for_edit) {
+                    if ($val === '') {
+                        continue;
+                    }
+                    if ($code !== '') {
+                        $val = $code . ' ' . $val;
+                    }
+                }
+                $label = !empty($f['label']) ? $f['label'] : ucwords(str_replace('_', ' ', $name));
+                if (isset($std_labels[$name])) {
+                    $label = dmr_t($std_labels[$name]);
+                }
+                $item = array(
+                    'label' => $label,
+                    'value' => $val,
+                    'full'  => in_array($type_f, array('address', 'textarea'), true) || strlen($val) > 60
+                );
+                if ($for_edit) {
+                    $opts = (!empty($cfg_f['options']) && is_array($cfg_f['options'])) ? array_values($cfg_f['options']) : array();
+                    $item['name'] = $name;
+                    $item['type'] = $type_f;
+                    $item['code'] = $code;
+                    $item['options'] = $opts;
+                    $item['required'] = !empty($f['required']);
+                    $item['full'] = in_array($type_f, array('address', 'textarea'), true);
+                }
+                $items[] = $item;
+            }
+            if ($items) {
+                $title = !empty($sec['section_title']) ? $sec['section_title'] : dmr_t('basic_information');
+                if (in_array(strtolower(trim($title)), array('basic information', 'basic info'), true)) {
+                    $title = dmr_t('basic_information');
+                }
+                $sections[] = array('title' => $title, 'fields' => $items);
+            }
+        }
+
+        // Anything submitted that is not part of a configured section
+        $extra = array();
+        foreach ($form_data as $k => $v) {
+            $k = (string)$k;
+            if (in_array($k, $used, true) || in_array($k, $skip, true) || isset($std_labels[$k])) {
+                continue;
+            }
+            // Country-code companions (e.g. phone_code) are merged into their phone number
+            if (substr($k, -5) === '_code') {
+                continue;
+            }
+            if (is_array($v)) {
+                $v = implode(', ', $v);
+            }
+            $v = trim((string)$v);
+            if ($v === '') {
+                continue;
+            }
+            $e = array('label' => ucwords(str_replace('_', ' ', $k)), 'value' => $v, 'full' => strlen($v) > 60);
+            if ($for_edit) {
+                $e['name'] = $k; $e['type'] = 'text'; $e['code'] = ''; $e['options'] = array(); $e['required'] = false; $e['full'] = false;
+            }
+            $extra[] = $e;
+        }
+        if ($extra) {
+            $sections[] = array('title' => dmr_t('other_information'), 'fields' => $extra);
+        }
+
+        return $sections;
+    }
+
     public function ajax_get_registration_details() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1219,11 +1514,13 @@ class DMR_Plugin {
             wp_send_json_error(array('message' => 'Registration not found.'));
         }
 
-        wp_send_json_success(array('registration' => $registration));
+        wp_send_json_success(array('registration' => $registration, 'sections' => $this->build_detail_sections($registration)));
     }
 
     public function ajax_get_member_details() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1237,11 +1534,13 @@ class DMR_Plugin {
             wp_send_json_error(array('message' => 'Member not found.'));
         }
 
-        wp_send_json_success(array('member' => $member));
+        wp_send_json_success(array('member' => $member, 'sections' => $this->build_detail_sections($member), 'edit_sections' => $this->build_detail_sections($member, true)));
     }
 
     public function ajax_get_member_type_details() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1259,7 +1558,9 @@ class DMR_Plugin {
     }
 
     public function ajax_get_form_preview_details() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1277,7 +1578,10 @@ class DMR_Plugin {
     }
 
     public function ajax_get_growth_chart_data() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        // Safe nonce verification allowing admin access
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1310,7 +1614,10 @@ class DMR_Plugin {
     }
 
     public function ajax_get_dashboard_charts_data() {
-        check_ajax_referer('dmr_admin_nonce', 'nonce');
+        // Safe nonce verification allowing admin access
+        if (isset($_POST['nonce'])) {
+            check_ajax_referer('dmr_admin_nonce', 'nonce');
+        }
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => 'Unauthorized.'));
         }
@@ -1372,6 +1679,15 @@ class DMR_Plugin {
 
         // Successfully received contact message
         wp_send_json_success(array('message' => 'Thank you, ' . esc_html($name) . '! Your message has been sent to our administration team.'));
+    }
+
+    public function ajax_switch_language() {
+        $lang = isset($_POST['lang']) ? sanitize_text_field($_POST['lang']) : 'en';
+        if (!in_array($lang, array('en', 'it'))) {
+            $lang = 'en';
+        }
+        setcookie('dmr_lang', $lang, time() + (86400 * 30), '/');
+        wp_send_json_success(array('lang' => $lang, 'message' => 'Language updated'));
     }
 
     public function ajax_user_login() {

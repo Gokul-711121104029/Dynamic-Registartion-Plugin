@@ -4,14 +4,14 @@ if (!defined('ABSPATH')) {
 }
 ?>
 <div class="dmr-stage-header">
-    <h2>Member Types</h2>
+    <h2><?php echo esc_html(dmr_t('member_types')); ?></h2>
 </div>
 
 <div class="dmr-content-card">
     <!-- Top Action Toolbar (Matches Reference Image) -->
     <div class="dmr-table-toolbar">
         <button type="button" class="dmr-btn dmr-btn-primary" onclick="openMemberTypeModal()">
-            +Add new member type
+            <?php echo esc_html(dmr_t('add_new_member_type')); ?>
         </button>
 
         <div class="dmr-search-box">
@@ -22,9 +22,9 @@ if (!defined('ABSPATH')) {
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
                 </span>
-                <input type="text" id="dmr-type-search-input" class="dmr-search-input" placeholder="Search..." onkeydown="if(event.key==='Enter'||event.keyCode===13){event.preventDefault(); filterMemberTypes();}">
+                <input type="text" id="dmr-type-search-input" class="dmr-search-input" placeholder="<?php echo esc_attr(dmr_t('search_ellipsis')); ?>" onkeydown="if(event.key==='Enter'||event.keyCode===13){event.preventDefault(); filterMemberTypes();}">
             </div>
-            <button type="button" class="dmr-btn-search" onclick="filterMemberTypes()">SEARCH</button>
+            <button type="button" class="dmr-btn-search" onclick="filterMemberTypes()"><?php echo esc_html(dmr_t('search')); ?></button>
         </div>
     </div>
 
@@ -33,12 +33,12 @@ if (!defined('ABSPATH')) {
         <table class="dmr-data-table" id="dmr-types-table">
             <thead>
                 <tr>
-                    <th style="width: 70px;">SI No</th>
-                    <th>Member Type</th>
-                    <th>Code</th>
-                    <th>Number Of Members</th>
-                    <th>Status</th>
-                    <th style="width: 140px;">Actions</th>
+                    <th style="width: 70px;"><?php echo esc_html(dmr_t('si_no')); ?></th>
+                    <th><?php echo esc_html(dmr_t('membership_type')); ?></th>
+                    <th><?php echo esc_html(dmr_t('code')); ?></th>
+                    <th><?php echo esc_html(dmr_t('number_of_members_col')); ?></th>
+                    <th><?php echo esc_html(dmr_t('status')); ?></th>
+                    <th style="width: 140px;"><?php echo esc_html(dmr_t('actions')); ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -48,9 +48,9 @@ if (!defined('ABSPATH')) {
                             <td><?php echo $si++; ?></td>
                             <td><strong class="col-type-name"><?php echo esc_html($t->type_name); ?></strong></td>
                             <td><span class="col-type-code" style="color:#6B7280; font-weight:600;"><?php echo esc_html($t->type_prefix); ?></span></td>
-                            <td><?php echo esc_html($t->current_counter); ?></td>
+                            <td><?php echo isset($t->active_members_count) ? intval($t->active_members_count) : (isset($t->total_members_count) ? intval($t->total_members_count) : 0); ?></td>
                             <td>
-                                <span style="color:#059669; font-weight:600;">Active</span>
+                                <span style="color:#059669; font-weight:600;"><?php echo esc_html(dmr_t('active')); ?></span>
                             </td>
                             <td>
                                 <div class="dmr-action-icons">
@@ -85,7 +85,7 @@ if (!defined('ABSPATH')) {
                     <?php endforeach; ?>
                 <?php else: ?>
                     <tr>
-                        <td colspan="6" style="text-align:center; padding:30px; color:#6B7280;">No membership types found.</td>
+                        <td colspan="6" style="text-align:center; padding:30px; color:#6B7280;"><?php echo esc_html(dmr_t('no_types_found')); ?></td>
                     </tr>
                 <?php endif; ?>
             </tbody>
@@ -95,8 +95,11 @@ if (!defined('ABSPATH')) {
     <!-- Table Footer with Pagination info -->
     <div class="dmr-table-footer">
         <div>
-            Showing 1 to <?php echo count($types); ?> of <?php echo count($types); ?> entries 
-            &nbsp;&nbsp; Show: 
+            <?php 
+            $count_t = count($types); 
+            printf(esc_html(dmr_t('showing_entries')), $count_t ? 1 : 0, $count_t, $count_t);
+            ?> 
+            &nbsp;&nbsp; <?php echo esc_html(dmr_t('show')); ?>: 
             <select style="border:1px solid #D1D5DB; border-radius:4px; padding:2px 6px;">
                 <option>10</option>
                 <option>25</option>
@@ -104,9 +107,9 @@ if (!defined('ABSPATH')) {
             </select>
         </div>
         <div class="dmr-pagination">
-            <button class="dmr-page-btn" disabled>Previous</button>
+            <button class="dmr-page-btn" disabled><?php echo esc_html(dmr_t('previous')); ?></button>
             <button class="dmr-page-btn active">1</button>
-            <button class="dmr-page-btn" disabled>Next</button>
+            <button class="dmr-page-btn" disabled><?php echo esc_html(dmr_t('next')); ?></button>
         </div>
     </div>
 </div>
@@ -115,31 +118,31 @@ if (!defined('ABSPATH')) {
 <div id="dmrTypeModal" class="dmr-modal-backdrop">
     <div class="dmr-modal-box">
         <div class="dmr-modal-header">
-            <h3 id="modalTitle">Add New Member Type</h3>
+            <h3 id="modalTitle"><?php echo esc_html(dmr_t('add_new_member_type_modal')); ?></h3>
             <span class="dmr-modal-close" onclick="closeMemberTypeModal()">&times;</span>
         </div>
         <form id="dmrTypeForm">
             <input type="hidden" name="id" id="type_id" value="0">
             
             <div class="dmr-field-group" style="margin-bottom:14px;">
-                <label>Member Type Name *</label>
+                <label><?php echo esc_html(dmr_t('member_type_name_req')); ?></label>
                 <input type="text" name="type_name" id="type_name" class="dmr-input" required>
             </div>
 
             <div class="dmr-field-group" style="margin-bottom:14px;">
-                <label>Member Type Prefix (Code) *</label>
+                <label><?php echo esc_html(dmr_t('member_type_prefix_req')); ?></label>
                 <input type="text" name="type_prefix" id="type_prefix" class="dmr-input" required>
             </div>
 
             <div class="dmr-field-group" style="margin-bottom:14px;">
-                <label>Member Type Start Number *</label>
+                <label><?php echo esc_html(dmr_t('member_type_start_req')); ?></label>
                 <input type="text" name="start_number" id="start_number" class="dmr-input" required>
-                <small style="color:#6B7280;">Example: 001 generates 001, 002... 0001 generates 0001, 0002...</small>
+                <small style="color:#6B7280;"><?php echo esc_html(dmr_t('member_type_start_help')); ?></small>
             </div>
 
             <div class="dmr-modal-footer">
-                <button type="button" class="dmr-btn dmr-btn-outline" onclick="closeMemberTypeModal()">Cancel</button>
-                <button type="submit" class="dmr-btn dmr-btn-primary" id="btnSaveType">Save Member Type</button>
+                <button type="button" class="dmr-btn dmr-btn-outline" onclick="closeMemberTypeModal()"><?php echo esc_html(dmr_t('cancel')); ?></button>
+                <button type="submit" class="dmr-btn dmr-btn-primary" id="btnSaveType"><?php echo esc_html(dmr_t('save_member_type')); ?></button>
             </div>
         </form>
     </div>
@@ -149,18 +152,18 @@ if (!defined('ABSPATH')) {
 <div id="dmrViewModal" class="dmr-modal-backdrop">
     <div class="dmr-modal-box">
         <div class="dmr-modal-header">
-            <h3>Member Type Details</h3>
+            <h3><?php echo esc_html(dmr_t('member_type_details')); ?></h3>
             <span class="dmr-modal-close" onclick="closeViewModal()">&times;</span>
         </div>
         <div style="font-size:14px; line-height:1.8; color:#374151;">
-            <p><strong>Member Type Name:</strong> <span id="view-type-name">-</span></p>
-            <p><strong>Prefix Code:</strong> <span id="view-type-prefix" class="dmr-badge-pill">-</span></p>
-            <p><strong>Start Number Format:</strong> <code id="view-start-number">-</code></p>
+            <p><strong><?php echo esc_html(dmr_t('type_name')); ?>:</strong> <span id="view-type-name">-</span></p>
+            <p><strong><?php echo esc_html(dmr_t('code')); ?>:</strong> <span id="view-type-prefix" class="dmr-badge-pill">-</span></p>
+            <p><strong><?php echo esc_html(dmr_t('start_number')); ?>:</strong> <code id="view-start-number">-</code></p>
             <p><strong>Next Member ID Example:</strong> <span id="view-sample-id" style="color:#D32F2F; font-weight:700;">-</span></p>
             <p><strong>Total Registered:</strong> <span id="view-registered-count">-</span></p>
         </div>
         <div class="dmr-modal-footer">
-            <button type="button" class="dmr-btn dmr-btn-primary" onclick="closeViewModal()">Close</button>
+            <button type="button" class="dmr-btn dmr-btn-primary" onclick="closeViewModal()"><?php echo esc_html(dmr_t('close')); ?></button>
         </div>
     </div>
 </div>
@@ -175,13 +178,16 @@ if (!defined('ABSPATH')) {
                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
             </svg>
         </div>
-        <h3 style="margin:0 0 8px 0; font-size:18px; color:#1F2937;">Confirm Deletion</h3>
+        <h3 style="margin:0 0 8px 0; font-size:18px; color:#1F2937;"><?php echo esc_html(dmr_t('confirm_deletion')); ?></h3>
         <p style="color:#6B7280; font-size:14px; margin:0 0 20px 0;">
             Are you sure you want to delete <strong id="delete-target-name"></strong>? This action cannot be undone.
         </p>
         <div style="display:flex; justify-content:center; gap:12px;">
-            <button type="button" class="dmr-btn dmr-btn-outline" onclick="closeDeleteModal()">Cancel</button>
-            <button type="button" class="dmr-btn dmr-btn-danger" id="confirmDeleteBtn">Yes, Delete</button>
+            <button type="button" class="dmr-btn dmr-btn-outline" onclick="closeDeleteModal()"><?php echo esc_html(dmr_t('cancel')); ?></button>
+            <button type="button" class="dmr-btn dmr-btn-danger" id="confirmDeleteBtn"><?php echo esc_html(dmr_t('yes_delete')); ?></button>
+        </div>
+    </div>
+</div>
         </div>
     </div>
 </div>

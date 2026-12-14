@@ -15,14 +15,14 @@ if (!empty($types)) {
 }
 ?>
 <div class="dmr-stage-header">
-    <h2>Member Type Forms</h2>
+    <h2><?php echo esc_html(dmr_t('member_type_form_title')); ?></h2>
 </div>
 
 <div class="dmr-content-card">
     <!-- Top Action Toolbar (Matches Reference Image) -->
     <div class="dmr-table-toolbar">
         <button type="button" class="dmr-btn dmr-btn-primary" onclick="openCreateFormSelectorModal()">
-            +Create new form
+            <?php echo esc_html(dmr_t('create_new_form')); ?>
         </button>
 
         <div class="dmr-search-box">
@@ -33,9 +33,9 @@ if (!empty($types)) {
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
                 </span>
-                <input type="text" id="dmr-form-search-input" class="dmr-search-input" placeholder="Search..." onkeydown="if(event.key==='Enter'||event.keyCode===13){event.preventDefault(); filterFormsTable();}">
+                <input type="text" id="dmr-form-search-input" class="dmr-search-input" placeholder="<?php echo esc_attr(dmr_t('search_ellipsis')); ?>" onkeydown="if(event.key==='Enter'||event.keyCode===13){event.preventDefault(); filterFormsTable();}">
             </div>
-            <button type="button" class="dmr-btn-search" onclick="filterFormsTable()">SEARCH</button>
+            <button type="button" class="dmr-btn-search" onclick="filterFormsTable()"><?php echo esc_html(dmr_t('search')); ?></button>
         </div>
     </div>
 
@@ -44,11 +44,11 @@ if (!empty($types)) {
         <table class="dmr-data-table" id="dmr-forms-table">
             <thead>
                 <tr>
-                    <th style="width: 70px;">SI No</th>
-                    <th>Form (Member Type)</th>
-                    <th>Fields</th>
-                    <th>Last Changed</th>
-                    <th style="width: 140px;">Actions</th>
+                    <th style="width: 70px;"><?php echo esc_html(dmr_t('si_no')); ?></th>
+                    <th><?php echo esc_html(dmr_t('form_member_type')); ?></th>
+                    <th><?php echo esc_html(dmr_t('fields')); ?></th>
+                    <th><?php echo esc_html(dmr_t('last_changed')); ?></th>
+                    <th style="width: 140px;"><?php echo esc_html(dmr_t('actions')); ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -148,16 +148,16 @@ if (!empty($types)) {
 <div id="dmrCreateFormSelectModal" class="dmr-modal-backdrop">
     <div class="dmr-modal-box" style="max-width: 480px;">
         <div class="dmr-modal-header">
-            <h3>Create New Form</h3>
+            <h3><?php echo esc_html(dmr_t('create_new_form_title')); ?></h3>
             <span class="dmr-modal-close" onclick="closeCreateFormSelectorModal()">&times;</span>
         </div>
         
         <?php if (!empty($unconfigured_types)): ?>
             <p style="color:#6B7280; font-size:14px; margin-top:0;">
-                Select a newly created Member Type from Master to build its registration form:
+                <?php echo esc_html(dmr_t('select_new_member_type_help')); ?>
             </p>
             <div class="dmr-field-group" style="margin-bottom:20px;">
-                <label>Select Member Type (0 Fields Configured) *</label>
+                <label><?php echo esc_html(dmr_t('select_member_type_0_fields')); ?></label>
                 <select id="select_unconfigured_type" class="dmr-select" style="padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; width:100%;">
                     <?php foreach ($unconfigured_types as $ut): ?>
                         <option value="<?php echo esc_attr($ut->id); ?>" data-obj='<?php echo esc_attr(json_encode($ut)); ?>'>
@@ -167,8 +167,8 @@ if (!empty($types)) {
                 </select>
             </div>
             <div class="dmr-modal-footer">
-                <button type="button" class="dmr-btn dmr-btn-outline" onclick="closeCreateFormSelectorModal()">Cancel</button>
-                <button type="button" class="dmr-btn dmr-btn-primary" onclick="proceedToBuildSelectedForm()">Continue to Form Builder &rarr;</button>
+                <button type="button" class="dmr-btn dmr-btn-outline" onclick="closeCreateFormSelectorModal()"><?php echo esc_html(dmr_t('cancel')); ?></button>
+                <button type="button" class="dmr-btn dmr-btn-primary" onclick="proceedToBuildSelectedForm()"><?php echo dmr_t('continue_to_form_builder'); ?></button>
             </div>
         <?php else: ?>
             <div style="text-align:center; padding:15px 0;">

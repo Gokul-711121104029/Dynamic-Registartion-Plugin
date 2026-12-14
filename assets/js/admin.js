@@ -1,4 +1,14 @@
 /* DMR Admin JS Scripts */
+window.dmrSwitchLanguage = function(lang) {
+    // Set cookie on root path
+    document.cookie = "dmr_lang=" + lang + "; path=/; max-age=" + (30 * 86400);
+
+    // Also update URL with ?lang= parameter and reload immediately for 100% reliable switch
+    var url = new URL(window.location.href);
+    url.searchParams.set('lang', lang);
+    window.location.href = url.toString();
+};
+
 jQuery(document).ready(function($) {
     // -------------------------------------------------------------
     // MOBILE SIDEBAR NAVIGATION TOGGLE
@@ -14,226 +24,239 @@ jQuery(document).ready(function($) {
     };
 
     // -------------------------------------------------------------
-    // DASHBOARD OVERVIEW: LIVE AJAX GROWTH CHART (Chart.js)
+    // DASHBOARD OVERVIEW: CHARTS (Instant Render + AJAX fallback)
     // -------------------------------------------------------------
-    function initDashboardGrowthChart() {
+    function renderGrowthLineChart(labels, data) {
         var canvas = document.getElementById('dmrGrowthChart');
         if (!canvas) return;
-
-        $('#dmr-chart-loading').show();
-
-        $.post(dmrAdmin.ajax_url, {
-            action: 'dmr_get_growth_chart_data',
-            nonce: dmrAdmin.nonce
-        }, function(res) {
-            $('#dmr-chart-loading').hide();
-            if (res.success && res.data) {
-                var ctx = canvas.getContext('2d');
-                new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: res.data.labels,
-                        datasets: [{
-                            label: 'New members',
-                            data: res.data.data,
-                            borderColor: '#2563EB',
-                            backgroundColor: 'rgba(37, 99, 235, 0.08)',
-                            fill: true,
-                            tension: 0.35,
-                            pointBackgroundColor: '#2563EB',
-                            pointBorderColor: '#FFFFFF',
-                            pointBorderWidth: 2,
-                            pointRadius: 5,
-                            pointHoverRadius: 7
-                        }]
+        $('#dmr-chart-loading').hide();
+        var ctx = canvas.getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: (typeof dmrAdmin !== 'undefined' && dmrAdmin.labels && dmrAdmin.labels.new_members) ? dmrAdmin.labels.new_members : 'New members',
+                    data: data,
+                    borderColor: '#2563EB',
+                    backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                    fill: true,
+                    tension: 0.35,
+                    pointBackgroundColor: '#2563EB',
+                    pointBorderColor: '#FFFFFF',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            boxWidth: 16,
+                            font: { size: 12, weight: '600' },
+                            color: '#4B5563'
+                        }
                     },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                display: true,
-                                position: 'top',
-                                labels: {
-                                    boxWidth: 16,
-                                    font: { size: 12, weight: '600' },
-                                    color: '#4B5563'
-                                }
-                            },
-                            tooltip: {
-                                backgroundColor: '#1E293B',
-                                titleFont: { size: 13, weight: '700' },
-                                bodyFont: { size: 12 },
-                                padding: 10,
-                                cornerRadius: 8
-                            }
-                        },
-                        scales: {
-                            x: {
-                                grid: { color: '#F3F4F6' },
-                                ticks: { color: '#6B7280', font: { size: 12 } }
-                            },
-                            y: {
-                                beginAtZero: true,
-                                grid: { color: '#F3F4F6' },
-                                ticks: {
-                                    stepSize: 1,
-                                    precision: 0,
-                                    color: '#6B7280',
-                                    font: { size: 12 }
-                                }
-                            }
+                    tooltip: {
+                        backgroundColor: '#1E293B',
+                        titleFont: { size: 13, weight: '700' },
+                        bodyFont: { size: 12 },
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: '#F3F4F6' },
+                        ticks: { color: '#6B7280', font: { size: 12 } }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#F3F4F6' },
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0,
+                            color: '#6B7280',
+                            font: { size: 12 }
                         }
                     }
-                });
+                }
             }
-        }).fail(function() {
-            $('#dmr-chart-loading').hide();
         });
     }
 
-    initDashboardGrowthChart();
+    function renderStatusPieChart(labels, counts) {
+        var pieCanvas = document.getElementById('dmrStatusPieChart');
+        if (!pieCanvas) return;
+        $('#dmr-pie-loading').hide();
+        var pieCtx = pieCanvas.getContext('2d');
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: counts,
+                    backgroundColor: [
+                        '#059669', // Active - Green
+                        '#F59E0B', // Pending - Amber/Yellow
+                        '#DC2626'  // Rejected - Red
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 14,
+                            padding: 14,
+                            font: { size: 12, family: "'Times New Roman', serif", weight: '600' },
+                            color: '#334155'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1E293B',
+                        titleFont: { size: 13, weight: '700' },
+                        bodyFont: { size: 12 },
+                        padding: 10,
+                        cornerRadius: 6
+                    }
+                }
+            }
+        });
+    }
 
-    // -------------------------------------------------------------
-    // DASHBOARD OVERVIEW: PIE CHART & BAR CHART (Chart.js via AJAX)
-    // -------------------------------------------------------------
-    function initDashboardOverviewCharts() {
+    function renderTypeBarChart(labels, counts) {
+        var barCanvas = document.getElementById('dmrTypeBarChart');
+        if (!barCanvas) return;
+        $('#dmr-bar-loading').hide();
+        var barCtx = barCanvas.getContext('2d');
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: (typeof dmrAdmin !== 'undefined' && dmrAdmin.labels && dmrAdmin.labels.number_of_members) ? dmrAdmin.labels.number_of_members : 'Number of Members',
+                    data: counts,
+                    backgroundColor: 'rgba(211, 47, 47, 0.85)',
+                    hoverBackgroundColor: '#B71C1C',
+                    borderColor: '#D32F2F',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    maxBarThickness: 45
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            boxWidth: 14,
+                            font: { size: 12, family: "'Times New Roman', serif", weight: '600' },
+                            color: '#334155'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1E293B',
+                        titleFont: { size: 13, weight: '700' },
+                        bodyFont: { size: 12 },
+                        padding: 10,
+                        cornerRadius: 6
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: (typeof dmrAdmin !== 'undefined' && dmrAdmin.labels && dmrAdmin.labels.member_type_master) ? dmrAdmin.labels.member_type_master : 'Member Type (Configured in Master)',
+                            font: { size: 12, weight: '700', family: "'Times New Roman', serif" },
+                            color: '#475569'
+                        },
+                        grid: { display: false },
+                        ticks: {
+                            color: '#475569',
+                            font: { size: 12, family: "'Times New Roman', serif" }
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: (typeof dmrAdmin !== 'undefined' && dmrAdmin.labels && dmrAdmin.labels.number_of_members) ? dmrAdmin.labels.number_of_members : 'Number of Members',
+                            font: { size: 12, weight: '700', family: "'Times New Roman', serif" },
+                            color: '#475569'
+                        },
+                        beginAtZero: true,
+                        grid: { color: '#F1F5F9' },
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0,
+                            color: '#475569',
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function initAllDashboardCharts() {
+        if (typeof Chart === 'undefined') {
+            console.error('Chart.js is not loaded.');
+            return;
+        }
+
+        // Check if pre-calculated server data is available
+        if (typeof dmrAdmin !== 'undefined' && dmrAdmin.chartData) {
+            if (dmrAdmin.chartData.growth) {
+                renderGrowthLineChart(dmrAdmin.chartData.growth.labels, dmrAdmin.chartData.growth.data);
+            }
+            if (dmrAdmin.chartData.pie) {
+                renderStatusPieChart(dmrAdmin.chartData.pie.labels, dmrAdmin.chartData.pie.counts);
+            }
+            if (dmrAdmin.chartData.bar) {
+                renderTypeBarChart(dmrAdmin.chartData.bar.labels, dmrAdmin.chartData.bar.counts);
+            }
+            return;
+        }
+
+        // Fallback to AJAX if chartData is not present
+        var canvas = document.getElementById('dmrGrowthChart');
+        if (canvas) {
+            $('#dmr-chart-loading').show();
+            $.post(dmrAdmin.ajax_url, { action: 'dmr_get_growth_chart_data' }, function(res) {
+                if (res.success && res.data) {
+                    renderGrowthLineChart(res.data.labels, res.data.data);
+                }
+            });
+        }
+
         var pieCanvas = document.getElementById('dmrStatusPieChart');
         var barCanvas = document.getElementById('dmrTypeBarChart');
-        if (!pieCanvas && !barCanvas) return;
-
-        $('#dmr-pie-loading, #dmr-bar-loading').show();
-
-        $.post(dmrAdmin.ajax_url, {
-            action: 'dmr_get_dashboard_charts_data',
-            nonce: dmrAdmin.nonce
-        }, function(res) {
-            $('#dmr-pie-loading, #dmr-bar-loading').hide();
-            if (res.success && res.data) {
-                // 1. Status Pie Chart
-                if (pieCanvas) {
-                    var pieCtx = pieCanvas.getContext('2d');
-                    new Chart(pieCtx, {
-                        type: 'pie',
-                        data: {
-                            labels: res.data.pie.labels,
-                            datasets: [{
-                                data: res.data.pie.counts,
-                                backgroundColor: [
-                                    '#059669', // Active - Green
-                                    '#F59E0B', // Pending - Amber/Yellow
-                                    '#DC2626'  // Rejected - Red
-                                ],
-                                borderWidth: 2,
-                                borderColor: '#FFFFFF',
-                                hoverOffset: 6
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: {
-                                    position: 'bottom',
-                                    labels: {
-                                        boxWidth: 14,
-                                        padding: 14,
-                                        font: { size: 12, family: "'Times New Roman', serif", weight: '600' },
-                                        color: '#334155'
-                                    }
-                                },
-                                tooltip: {
-                                    backgroundColor: '#1E293B',
-                                    titleFont: { size: 13, weight: '700' },
-                                    bodyFont: { size: 12 },
-                                    padding: 10,
-                                    cornerRadius: 6
-                                }
-                            }
-                        }
-                    });
+        if (pieCanvas || barCanvas) {
+            $('#dmr-pie-loading, #dmr-bar-loading').show();
+            $.post(dmrAdmin.ajax_url, { action: 'dmr_get_dashboard_charts_data' }, function(res) {
+                if (res.success && res.data) {
+                    if (pieCanvas && res.data.pie) renderStatusPieChart(res.data.pie.labels, res.data.pie.counts);
+                    if (barCanvas && res.data.bar) renderTypeBarChart(res.data.bar.labels, res.data.bar.counts);
                 }
-
-                // 2. Member Type Bar Chart (X: Master Type, Y: Number of members)
-                if (barCanvas) {
-                    var barCtx = barCanvas.getContext('2d');
-                    new Chart(barCtx, {
-                        type: 'bar',
-                        data: {
-                            labels: res.data.bar.labels,
-                            datasets: [{
-                                label: 'Number of Members',
-                                data: res.data.bar.counts,
-                                backgroundColor: 'rgba(211, 47, 47, 0.85)', // DMR Primary Red
-                                hoverBackgroundColor: '#B71C1C',
-                                borderColor: '#D32F2F',
-                                borderWidth: 1,
-                                borderRadius: 6,
-                                maxBarThickness: 45
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: {
-                                    display: true,
-                                    position: 'top',
-                                    labels: {
-                                        boxWidth: 14,
-                                        font: { size: 12, family: "'Times New Roman', serif", weight: '600' },
-                                        color: '#334155'
-                                    }
-                                },
-                                tooltip: {
-                                    backgroundColor: '#1E293B',
-                                    titleFont: { size: 13, weight: '700' },
-                                    bodyFont: { size: 12 },
-                                    padding: 10,
-                                    cornerRadius: 6
-                                }
-                            },
-                            scales: {
-                                x: {
-                                    title: {
-                                        display: true,
-                                        text: 'Member Type (Configured in Master)',
-                                        font: { size: 12, weight: '700', family: "'Times New Roman', serif" },
-                                        color: '#475569'
-                                    },
-                                    grid: { display: false },
-                                    ticks: {
-                                        color: '#475569',
-                                        font: { size: 12, family: "'Times New Roman', serif" }
-                                    }
-                                },
-                                y: {
-                                    title: {
-                                        display: true,
-                                        text: 'Number of Members',
-                                        font: { size: 12, weight: '700', family: "'Times New Roman', serif" },
-                                        color: '#475569'
-                                    },
-                                    beginAtZero: true,
-                                    grid: { color: '#F1F5F9' },
-                                    ticks: {
-                                        stepSize: 1,
-                                        precision: 0,
-                                        color: '#475569',
-                                        font: { size: 12 }
-                                    }
-                                }
-                            }
-                        }
-                    });
-                }
-            }
-        }).fail(function() {
-            $('#dmr-pie-loading, #dmr-bar-loading').hide();
-        });
+            });
+        }
     }
 
-    initDashboardOverviewCharts();
+    initAllDashboardCharts();
 
     // -------------------------------------------------------------
     // MEMBER TYPE (MASTER PAGE) LOGIC (ALL VIA AJAX)
@@ -419,12 +442,13 @@ jQuery(document).ready(function($) {
         }
 
         types.forEach(function(t, idx) {
+            var count = t.active_members_count !== undefined ? parseInt(t.active_members_count, 10) : (t.total_members_count !== undefined ? parseInt(t.total_members_count, 10) : 0);
             var row = `
                 <tr id="dmr-type-row-${t.id}" class="dmr-type-data-row">
                     <td>${idx + 1}</td>
                     <td><strong class="col-type-name">${escapeHtml(t.type_name)}</strong></td>
                     <td><span class="col-type-code" style="color:#6B7280; font-weight:600;">${escapeHtml(t.type_prefix)}</span></td>
-                    <td>${escapeHtml(t.current_counter || 0)}</td>
+                    <td>${count}</td>
                     <td><span style="color:#059669; font-weight:600;">Active</span></td>
                     <td>
                         <div class="dmr-action-icons">
@@ -882,9 +906,8 @@ jQuery(document).ready(function($) {
             if (res.success) {
                 row.fadeOut(300, function() {
                     $(this).remove();
-                    if ($('.dmr-data-table tbody tr').length === 0) {
-                        $('.dmr-data-table tbody').html('<tr><td colspan="8" style="text-align:center; padding:30px; color:#6B7280;">No registrations submitted yet.</td></tr>');
-                    }
+                    // Re-index SI No or reload table
+                    filterRegistrationsTable();
                 });
             } else {
                 row.css('opacity', '1');
@@ -916,6 +939,9 @@ jQuery(document).ready(function($) {
         var btn = $(this);
         btn.prop('disabled', true).text('Approving...');
 
+        var row = $('#reg-row-' + id);
+        row.css('opacity', '0.5');
+
         $.post(dmrAdmin.ajax_url, {
             action: 'dmr_update_member_status',
             id: id,
@@ -926,12 +952,18 @@ jQuery(document).ready(function($) {
             closeApproveModal();
 
             if (res.success) {
-                location.reload();
+                // Immediately remove the row from registrations view
+                row.fadeOut(300, function() {
+                    $(this).remove();
+                    filterRegistrationsTable();
+                });
             } else {
+                row.css('opacity', '1');
                 alert(res.data.message);
             }
         }).fail(function() {
             btn.prop('disabled', false).text('Yes, Approve Member');
+            row.css('opacity', '1');
             closeApproveModal();
             alert('A network error occurred. Please try again.');
         });
@@ -947,67 +979,47 @@ jQuery(document).ready(function($) {
 
     // View Details Modal for Registrations (via AJAX)
     window.viewRegistrationDetails = function(target) {
-        if (typeof target === 'object' && target !== null) {
-            populateRegistrationDetailsModal(target);
-            return;
-        }
-
-        var id = parseInt(target, 10);
+        var id = parseInt((typeof target === 'object' && target !== null) ? target.id : target, 10);
         $.post(dmrAdmin.ajax_url, {
             action: 'dmr_get_registration_details',
             id: id,
             nonce: dmrAdmin.nonce
         }, function(res) {
             if (res.success && res.data.registration) {
-                populateRegistrationDetailsModal(res.data.registration);
+                populateRegistrationDetailsModal(res.data.registration, res.data.sections);
             } else {
                 alert(res.data ? res.data.message : 'Error fetching registration details.');
             }
         });
     };
 
-    function populateRegistrationDetailsModal(r) {
-        if (typeof r === 'string') {
-            try { r = JSON.parse(r); } catch(e) {}
-        }
-        $('#v-reg-member-id').text(r.member_id_code || '-');
-        $('#v-reg-first-name').text(r.first_name || '-');
-        $('#v-reg-last-name').text(r.last_name || '-');
-        $('#v-reg-email').text(r.email || '-');
-        $('#v-reg-phone').text(r.phone || '-');
-        $('#v-reg-type').text(r.type_name || '-');
-        
-        var status = r.status || 'pending';
-        var statusCap = status.charAt(0).toUpperCase() + status.slice(1);
-        $('#v-reg-status').html('<span class="dmr-status-badge dmr-status-' + escapeHtml(status) + '">' + escapeHtml(statusCap) + '</span>');
-        
-        var container = $('#v-reg-custom-fields');
-        container.empty();
-        
-        var formData = {};
-        if (r.form_data) {
-            if (typeof r.form_data === 'string') {
-                try { formData = JSON.parse(r.form_data); } catch(e) {}
-            } else {
-                formData = r.form_data;
-            }
-        }
-        
-        var keys = Object.keys(formData);
-        if (keys.length === 0) {
-            container.html('<em style="color:#94A3B8; font-size:13px;">No additional fields submitted.</em>');
-        } else {
-            var html = '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
-            keys.forEach(function(k) {
-                var label = k.replace(/_/g, ' ').replace(/\b\w/g, function(l){ return l.toUpperCase(); });
-                var val = formData[k];
-                html += '<tr style="border-bottom:1px solid #F1F5F9;"><td style="padding:8px 10px; color:#64748B; width:40%; font-weight:600;">' + escapeHtml(label) + '</td><td style="padding:8px 10px; color:#0F172A; font-weight:500;">' + escapeHtml(val) + '</td></tr>';
+    // Shared renderer for the section-wise Registration / Member details modals
+    function renderDetailsModal(modalSel, row, sections, isMember) {
+        var L = dmrAdmin.labels || {};
+        var status = isMember ? 'approved' : (row.status || 'pending');
+        var statusText = status === 'approved' ? (L.active || 'Active') : (status === 'pending' ? (L.pending || 'Pending') : status.charAt(0).toUpperCase() + status.slice(1));
+        var summary = [
+            { label: L.member_id || 'Member ID', value: row.member_id_code || '-' },
+            { label: L.membership_type || 'Membership Type', value: row.type_name || '-' },
+            { label: L.status || 'Status', value: statusText }
+        ];
+        var all = [{ title: L.membership_info || 'Membership', fields: summary }].concat(sections || []);
+        var html = '';
+        all.forEach(function(sec) {
+            if (!sec.fields || !sec.fields.length) return;
+            html += '<div class="dmr-dm-card"><h4>' + escapeHtml(sec.title) + '</h4><div class="dmr-dm-grid">';
+            sec.fields.forEach(function(f) {
+                html += '<div class="dmr-dm-row' + (f.full ? ' full' : '') + '"><span class="k">' + escapeHtml(f.label) + ':</span><span class="v">' + escapeHtml(f.value) + '</span></div>';
             });
-            html += '</table>';
-            container.html(html);
-        }
-        
-        $('#dmrViewRegistrationModal').css('display', 'flex').hide().fadeIn(150);
+            html += '</div></div>';
+        });
+        $(modalSel + ' .dmr-dm-body').html(html).scrollTop(0);
+        $(modalSel).css('display', 'flex').hide().fadeIn(150);
+    }
+
+    function populateRegistrationDetailsModal(r, sections) {
+        if (typeof r === 'string') { try { r = JSON.parse(r); } catch(e) {} }
+        renderDetailsModal('#dmrViewRegistrationModal', r, sections, false);
     }
 
     window.closeViewRegistrationModal = function() {
@@ -1018,7 +1030,7 @@ jQuery(document).ready(function($) {
     // AJAX SEARCH & FILTERS: REGISTRATIONS
     // -------------------------------------------------------------
     window.filterRegistrationsTable = function() {
-        var query = $('#dmr-reg-search-input').val().trim();
+        var query = $('#dmr-reg-search-input').val() ? $('#dmr-reg-search-input').val().trim() : '';
         var typeFilter = $('#dmr-reg-type-filter').val() || '';
         var statusFilter = $('#dmr-reg-status-filter').val() || '';
         executeAjaxRegistrationsSearch(query, typeFilter, statusFilter);
@@ -1099,7 +1111,7 @@ jQuery(document).ready(function($) {
     // AJAX SEARCH & FILTERS: MEMBERS
     // -------------------------------------------------------------
     window.filterMembersTable = function() {
-        var query = $('#dmr-member-search-input').val().trim();
+        var query = $('#dmr-member-search-input').val() ? $('#dmr-member-search-input').val().trim() : '';
         var typeFilter = $('#dmr-member-type-filter').val() || '';
         var statusFilter = $('#dmr-member-status-filter').val() || '';
         executeAjaxMembersSearch(query, typeFilter, statusFilter);
@@ -1130,63 +1142,23 @@ jQuery(document).ready(function($) {
     // MEMBER ACTIONS: VIEW, EDIT, DELETE (ALL VIA AJAX)
     // -------------------------------------------------------------
     window.viewMemberDetails = function(target) {
-        if (typeof target === 'object' && target !== null) {
-            populateMemberDetailsModal(target);
-            return;
-        }
-
-        var id = parseInt(target, 10);
+        var id = parseInt((typeof target === 'object' && target !== null) ? target.id : target, 10);
         $.post(dmrAdmin.ajax_url, {
             action: 'dmr_get_member_details',
             id: id,
             nonce: dmrAdmin.nonce
         }, function(res) {
             if (res.success && res.data.member) {
-                populateMemberDetailsModal(res.data.member);
+                populateMemberDetailsModal(res.data.member, res.data.sections);
             } else {
                 alert(res.data ? res.data.message : 'Error fetching member details.');
             }
         });
     };
 
-    function populateMemberDetailsModal(m) {
-        if (typeof m === 'string') {
-            try { m = JSON.parse(m); } catch(e) {}
-        }
-        $('#v-mem-code').text(m.member_id_code || '-');
-        $('#v-mem-first-name').text(m.first_name || '-');
-        $('#v-mem-last-name').text(m.last_name || '-');
-        $('#v-mem-email').text(m.email || '-');
-        $('#v-mem-phone').text(m.phone || '-');
-        $('#v-mem-type').text(m.type_name || '-');
-
-        var container = $('#v-mem-custom-fields');
-        container.empty();
-
-        var formData = {};
-        if (m.form_data) {
-            if (typeof m.form_data === 'string') {
-                try { formData = JSON.parse(m.form_data); } catch(e) {}
-            } else {
-                formData = m.form_data;
-            }
-        }
-
-        var keys = Object.keys(formData);
-        if (keys.length === 0) {
-            container.html('<em style="color:#94A3B8; font-size:13px;">No additional fields submitted.</em>');
-        } else {
-            var html = '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
-            keys.forEach(function(k) {
-                var label = k.replace(/_/g, ' ').replace(/\b\w/g, function(l){ return l.toUpperCase(); });
-                var val = formData[k];
-                html += '<tr style="border-bottom:1px solid #F1F5F9;"><td style="padding:8px 10px; color:#64748B; width:40%; font-weight:600;">' + escapeHtml(label) + '</td><td style="padding:8px 10px; color:#0F172A; font-weight:500;">' + escapeHtml(val) + '</td></tr>';
-            });
-            html += '</table>';
-            container.html(html);
-        }
-
-        $('#dmrViewMemberModal').css('display', 'flex').hide().fadeIn(150);
+    function populateMemberDetailsModal(m, sections) {
+        if (typeof m === 'string') { try { m = JSON.parse(m); } catch(e) {} }
+        renderDetailsModal('#dmrViewMemberModal', m, sections, true);
     }
 
     window.closeViewMemberModal = function() {
@@ -1194,35 +1166,66 @@ jQuery(document).ready(function($) {
     };
 
     window.openEditMemberModal = function(target) {
-        if (typeof target === 'object' && target !== null) {
-            populateMemberEditModal(target);
-            return;
-        }
-
-        var id = parseInt(target, 10);
+        var id = parseInt((typeof target === 'object' && target !== null) ? target.id : target, 10);
         $.post(dmrAdmin.ajax_url, {
             action: 'dmr_get_member_details',
             id: id,
             nonce: dmrAdmin.nonce
         }, function(res) {
             if (res.success && res.data.member) {
-                populateMemberEditModal(res.data.member);
+                populateMemberEditModal(res.data.member, res.data.edit_sections);
             } else {
                 alert(res.data ? res.data.message : 'Error fetching member details.');
             }
         });
     };
 
-    function populateMemberEditModal(m) {
-        if (typeof m === 'string') {
-            try { m = JSON.parse(m); } catch(e) {}
-        }
+    function populateMemberEditModal(m, sections) {
+        if (typeof m === 'string') { try { m = JSON.parse(m); } catch(e) {} }
+        var L = dmrAdmin.labels || {};
+        var na = L.na || 'N/A';
         $('#edit-mem-id').val(m.id);
-        $('#edit-mem-first-name').val(m.first_name || '');
-        $('#edit-mem-last-name').val(m.last_name || '');
-        $('#edit-mem-email').val(m.email || '');
-        $('#edit-mem-phone').val(m.phone || '');
 
+        // Fallback when the member type has no configured form: the four core fields
+        if (!sections || !sections.length) {
+            sections = [{ title: L.basic_information || 'Basic Information', fields: [
+                { name: 'first_name', label: L.first_name || 'First Name', type: 'text', value: m.first_name || '', required: true },
+                { name: 'last_name', label: L.last_name || 'Last Name', type: 'text', value: m.last_name || '' },
+                { name: 'email', label: L.email_address || 'Email Address', type: 'email', value: m.email || '', required: true },
+                { name: 'phone', label: L.phone_number || 'Phone Number', type: 'tel', value: m.phone || '', code: '' }
+            ]}];
+        }
+
+        var html = '';
+        sections.forEach(function(sec) {
+            html += '<div class="dmr-dm-card"><h4>' + escapeHtml(sec.title) + '</h4><div class="dmr-dm-grid edit">';
+            sec.fields.forEach(function(f) {
+                var nm = escapeHtml(f.name);
+                var val = f.value || '';
+                var req = (f.name === 'first_name' || f.name === 'email') ? ' required' : '';
+                var input;
+                if (f.type === 'textarea' || f.type === 'address') {
+                    input = '<textarea name="fd[' + nm + ']" rows="3" placeholder="' + na + '"' + req + '>' + escapeHtml(val) + '</textarea>';
+                } else if ((f.type === 'select' || f.type === 'radio') && f.options && f.options.length) {
+                    var opts = f.options.slice();
+                    if (val && opts.indexOf(val) === -1) opts.push(val);
+                    input = '<select name="fd[' + nm + ']"' + req + '><option value="">' + na + '</option>';
+                    opts.forEach(function(o) {
+                        input += '<option value="' + escapeHtml(o) + '"' + (o === val ? ' selected' : '') + '>' + escapeHtml(o) + '</option>';
+                    });
+                    input += '</select>';
+                } else if (f.type === 'tel') {
+                    input = '<div class="dmr-dm-tel"><input type="text" class="code" name="fdc[' + nm + ']" value="' + escapeHtml(f.code || '') + '" placeholder="+"><input type="tel" name="fd[' + nm + ']" value="' + escapeHtml(val) + '" placeholder="' + na + '"' + req + '></div>';
+                } else {
+                    var t = (f.type === 'email' || f.type === 'date' || f.type === 'number') ? f.type : 'text';
+                    input = '<input type="' + t + '" name="fd[' + nm + ']" value="' + escapeHtml(val) + '" placeholder="' + na + '"' + req + '>';
+                }
+                html += '<div class="dmr-dm-field' + (f.full ? ' full' : '') + '"><label>' + escapeHtml(f.label) + (req ? ' *' : '') + '</label>' + input + '</div>';
+            });
+            html += '</div></div>';
+        });
+
+        $('#dmr-edit-member-body').html(html).scrollTop(0);
         $('#dmrEditMemberModal').css('display', 'flex').hide().fadeIn(150);
     }
 
@@ -1373,4 +1376,35 @@ jQuery(document).ready(function($) {
             filterMembersTable();
         }
     });
+});
+
+// -------------------------------------------------------------
+// ACTION ICON TOOLTIPS (hover text for every .dmr-icon-btn, incl. AJAX-rendered rows)
+// -------------------------------------------------------------
+jQuery(function($) {
+    var $tip = $('<div class="dmr-tooltip" role="tooltip"></div>').appendTo('body');
+
+    function showTip(el) {
+        var $el = $(el);
+        var tips = (window.dmrAdmin && dmrAdmin.tips) || {};
+        var text = '';
+        ['view', 'edit', 'delete', 'approve', 'reject'].forEach(function(k) {
+            if (!text && $el.hasClass('dmr-icon-' + k) && tips[k]) text = tips[k];
+        });
+        if (!text) text = $el.attr('data-tip') || $el.attr('title');
+        if (!text) return;
+        $el.attr('data-tip', text).removeAttr('title'); // suppress native tooltip
+        $tip.text(text).addClass('show');
+        var r = el.getBoundingClientRect();
+        var tw = $tip.outerWidth(), th = $tip.outerHeight();
+        var left = Math.max(6, Math.min(r.left + r.width / 2 - tw / 2, window.innerWidth - tw - 6));
+        var top = r.bottom + 6; // below the icon
+        if (top + th > window.innerHeight - 6) { top = r.top - th - 6; }
+        $tip.css({ left: left, top: top });
+    }
+    function hideTip() { $tip.removeClass('show'); }
+
+    $(document).on('mouseenter focusin', '.dmr-icon-btn', function() { showTip(this); });
+    $(document).on('mouseleave focusout click', '.dmr-icon-btn', hideTip);
+    $(window).on('scroll resize', hideTip);
 });

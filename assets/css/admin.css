@@ -167,7 +167,7 @@
 }
 
 .dmr-table tr:hover td {
-    background: #FFF1F2;
+    background: transparent;
 }
 
 /* Badges */

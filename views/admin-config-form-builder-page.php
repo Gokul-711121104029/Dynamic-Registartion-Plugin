@@ -33,10 +33,10 @@ if (!empty($raw_data)) {
     <!-- Header -->
     <div style="background:#fff; border:1px solid #E2E8F0; border-radius:12px; padding:20px 24px; margin-bottom:24px;">
         <a href="<?php echo esc_url(home_url('/dashboard/?view=config_forms')); ?>" style="color:#64748B; text-decoration:none; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:6px; margin-bottom:6px;">
-            &larr; Back to Member Type Forms
+            <?php echo dmr_t('back_to_forms'); ?>
         </a>
         <h2 style="margin:0; font-size:24px; font-weight:700; color:#0F172A;">
-            Form Builder: <span style="color:#D32F2F;"><?php echo esc_html($member_type->type_name); ?></span>
+            <?php echo esc_html(dmr_t('form_builder')); ?>: <span style="color:#D32F2F;"><?php echo esc_html($member_type->type_name); ?></span>
             <span class="dmr-badge-pill" style="margin-left:8px; font-size:13px;"><?php echo esc_html($member_type->type_prefix); ?></span>
         </h2>
     </div>
@@ -48,16 +48,16 @@ if (!empty($raw_data)) {
 
     <!-- Single Bottom Action Bar -->
     <div style="margin-top:28px; padding-top:20px; display:flex; justify-content:space-between; align-items:center;">
-        <button type="button" class="dmr-btn dmr-btn-outline" onclick="addNewSectionBlock()">+ Add New Section</button>
+        <button type="button" class="dmr-btn dmr-btn-outline" onclick="addNewSectionBlock()"><?php echo esc_html(dmr_t('add_new_section')); ?></button>
         <div style="display:flex; gap:12px;">
             <button type="button" class="dmr-btn dmr-btn-outline" onclick="openLivePreviewModal()" style="display:inline-flex; align-items:center; gap:6px;">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
                 </svg>
-                Live Preview
+                <?php echo esc_html(dmr_t('live_preview')); ?>
             </button>
-            <button type="button" class="dmr-btn dmr-btn-primary" style="padding:10px 26px;" onclick="saveSectionsFormLayout(<?php echo esc_attr($member_type->id); ?>)">Save Form Layout</button>
+            <button type="button" class="dmr-btn dmr-btn-primary" style="padding:10px 26px;" onclick="saveSectionsFormLayout(<?php echo esc_attr($member_type->id); ?>)"><?php echo esc_html(dmr_t('save_form_layout')); ?></button>
         </div>
     </div>
 </div>
@@ -116,13 +116,41 @@ if (!empty($raw_data)) {
 
 <script>
 var initialSectionsData = <?php echo json_encode($sections); ?>;
+var dmrBuilderI18n = {
+    basic_information: "<?php echo esc_js(dmr_t('basic_information')); ?>",
+    drag_field: "<?php echo esc_js(dmr_t('drag_field')); ?>",
+    half_width: "<?php echo esc_js(dmr_t('half_width')); ?>",
+    full_width: "<?php echo esc_js(dmr_t('full_width')); ?>",
+    label_name: "<?php echo esc_js(dmr_t('label_name')); ?>",
+    label_name_it: "<?php echo esc_js(dmr_t('label_name_it')); ?>",
+    input_field_type: "<?php echo esc_js(dmr_t('input_field_type')); ?>",
+    placeholder_default: "<?php echo esc_js(dmr_t('placeholder_default')); ?>",
+    placeholder_it: "<?php echo esc_js(dmr_t('placeholder_it')); ?>",
+    required: "<?php echo esc_js(dmr_t('required')); ?>",
+    add_field: "<?php echo esc_js(dmr_t('add_field')); ?>",
+    delete_section: "<?php echo esc_js(dmr_t('delete_section')); ?>",
+    add_another_field: "<?php echo esc_js(dmr_t('add_another_field')); ?>",
+    enter_label_name: "<?php echo esc_js(dmr_t('enter_label_name')); ?>",
+    enter_label_name_it: "<?php echo esc_js(dmr_t('enter_label_name_it')); ?>",
+    enter_section_name: "<?php echo esc_js(dmr_t('enter_section_name')); ?>",
+    enter_placeholder: "<?php echo esc_js(dmr_t('enter_placeholder')); ?>",
+    enter_placeholder_it: "<?php echo esc_js(dmr_t('enter_placeholder_it')); ?>",
+    configure_choices: "<?php echo esc_js(dmr_t('configure_choices')); ?>",
+    option_value_en: "<?php echo esc_js(dmr_t('option_value_en')); ?>",
+    option_value_it: "<?php echo esc_js(dmr_t('option_value_it')); ?>",
+    enter_option_en: "<?php echo esc_js(dmr_t('enter_option_en')); ?>",
+    enter_option_it: "<?php echo esc_js(dmr_t('enter_option_it')); ?>",
+    add_option_value: "<?php echo esc_js(dmr_t('add_option_value')); ?>"
+};
 
 jQuery(document).ready(function($) {
     if (!initialSectionsData || initialSectionsData.length === 0) {
-        addNewSectionBlock('Basic Information');
+        addNewSectionBlock(dmrBuilderI18n.basic_information);
     } else {
         initialSectionsData.forEach(function(sec) {
-            renderSectionDOM(sec.section_title || 'Basic Information', sec.fields || []);
+            var sTitle = sec.section_title || dmrBuilderI18n.basic_information;
+            if (sTitle === 'Basic Information') sTitle = dmrBuilderI18n.basic_information;
+            renderSectionDOM(sTitle, sec.fields || []);
         });
     }
 
@@ -200,23 +228,23 @@ function renderSectionDOM(title, fields) {
                             <polyline points="10 9 9 9 8 9"></polyline>
                         </svg>
                     </span>
-                    <input type="text" class="dmr-form-input sec-title" value="${escapeHtml(title)}" placeholder="Enter Section Name" style="font-size:15px; font-weight:700; width:100%; max-width:320px;">
+                    <input type="text" class="dmr-form-input sec-title" value="${escapeHtml(title)}" placeholder="${dmrBuilderI18n.enter_section_name}" style="font-size:15px; font-weight:700; width:100%; max-width:320px;">
                 </div>
                 <div style="display:flex; align-items:center; gap:12px; margin-left:auto;">
-                    <button type="button" class="dmr-btn dmr-btn-outline dmr-btn-sm" onclick="addFieldToSection('${secId}')" style="white-space:nowrap;">+ Add Field</button>
+                    <button type="button" class="dmr-btn dmr-btn-outline dmr-btn-sm" onclick="addFieldToSection('${secId}')" style="white-space:nowrap;">${dmrBuilderI18n.add_field}</button>
                     <button type="button" class="dmr-btn dmr-btn-danger dmr-btn-sm" onclick="removeSectionBlock('${secId}')" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="3 6 5 6 21 6"></polyline>
                             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                         </svg>
-                        Delete Section
+                        ${dmrBuilderI18n.delete_section}
                     </button>
                 </div>
             </div>
             <div class="dmr-section-body">
                 <div class="dmr-section-fields-list"></div>
                 <div style="text-align:center; margin-top:20px; padding-top:14px; border-top:1px dashed #E2E8F0;">
-                    <button type="button" class="dmr-btn dmr-btn-outline dmr-btn-sm" onclick="addFieldToSection('${secId}')">+ Add Another Field to this Section</button>
+                    <button type="button" class="dmr-btn dmr-btn-outline dmr-btn-sm" onclick="addFieldToSection('${secId}')">${dmrBuilderI18n.add_another_field}</button>
                 </div>
             </div>
         </div>
@@ -241,11 +269,11 @@ function toggleFieldCardWidth(btn) {
     var card = jQuery(btn).closest('.dmr-field-card');
     if (card.hasClass('dmr-field-full-width')) {
         card.removeClass('dmr-field-full-width');
-        jQuery(btn).html('&#9638; Half Width');
+        jQuery(btn).html('&#9638; ' + dmrBuilderI18n.half_width);
         card.data('width', 'half');
     } else {
         card.addClass('dmr-field-full-width');
-        jQuery(btn).html('&#9635; Full Width');
+        jQuery(btn).html('&#9635; ' + dmrBuilderI18n.full_width);
         card.data('width', 'full');
     }
 }
@@ -254,13 +282,13 @@ function buildFieldCardDOM(f) {
     f = f || {};
     var label = f.label || '';
     var type = f.type || 'text';
-    var placeholder = f.placeholder || '';
+    var placeholder = f.placeholder || (type === 'date' ? 'dd/mm/yyyy' : '');
     var req = (f.required === undefined || f.required === true || f.required === 'true');
     var isFull = (f.width === 'full' || type === 'address' || type === 'textarea');
     var cfg = f.type_config || {};
 
     var fullClass = isFull ? 'dmr-field-full-width' : '';
-    var widthBtnText = isFull ? '&#9635; Full Width' : '&#9638; Half Width';
+    var widthBtnText = isFull ? ('&#9635; ' + dmrBuilderI18n.full_width) : ('&#9638; ' + dmrBuilderI18n.half_width);
 
     var card = jQuery(`
         <div class="dmr-field-card ${fullClass}" data-width="${isFull ? 'full' : 'half'}">
@@ -275,7 +303,7 @@ function buildFieldCardDOM(f) {
                         <circle cx="15" cy="12" r="2"></circle>
                         <circle cx="15" cy="19" r="2"></circle>
                     </svg>
-                    <span>Drag Field</span>
+                    <span>${dmrBuilderI18n.drag_field}</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
                     <button type="button" class="dmr-width-toggle-btn" title="Toggle 1/2 column or full width" onclick="toggleFieldCardWidth(this)">
@@ -290,15 +318,15 @@ function buildFieldCardDOM(f) {
                 </div>
             </div>
 
-            <!-- 4-Column Clean Grid -->
+            <!-- Main Primary Row: English Label, Type, English Placeholder, Required -->
             <div class="dmr-field-main-grid">
                 <div class="dmr-col-item">
-                    <label>LABEL NAME *</label>
-                    <input type="text" class="dmr-form-input f-label" value="${escapeHtml(label)}" placeholder="Enter the Label Name">
+                    <label>${dmrBuilderI18n.label_name} *</label>
+                    <input type="text" class="dmr-form-input f-label" value="${escapeHtml(label)}" placeholder="${dmrBuilderI18n.enter_label_name}">
                 </div>
 
                 <div class="dmr-col-item">
-                    <label>INPUT FIELD TYPE *</label>
+                    <label>${dmrBuilderI18n.input_field_type} *</label>
                     <select class="dmr-form-input f-type" onchange="renderDynamicTypeOptions(this)">
                         <option value="text" ${type === 'text' ? 'selected' : ''}>Text</option>
                         <option value="email" ${type === 'email' ? 'selected' : ''}>Email</option>
@@ -313,17 +341,16 @@ function buildFieldCardDOM(f) {
                         <option value="image" ${type === 'image' ? 'selected' : ''}>Image Upload</option>
                         <option value="address" ${type === 'address' ? 'selected' : ''}>Address</option>
                         <option value="password" ${type === 'password' ? 'selected' : ''}>Password</option>
-                        <option value="hidden" ${type === 'hidden' ? 'selected' : ''}>Hidden Field</option>
                     </select>
                 </div>
 
                 <div class="dmr-col-item">
-                    <label class="col-placeholder-label">PLACEHOLDER / DEFAULT</label>
-                    <input type="text" class="dmr-form-input f-placeholder" value="${escapeHtml(placeholder)}" placeholder="Enter placeholder text">
+                    <label class="col-placeholder-label">${dmrBuilderI18n.placeholder_default}</label>
+                    <input type="text" class="dmr-form-input f-placeholder" value="${escapeHtml(placeholder)}" placeholder="${dmrBuilderI18n.enter_placeholder}">
                 </div>
 
                 <div class="dmr-col-item" style="align-items:center; text-align:center;">
-                    <label>REQUIRED</label>
+                    <label>${dmrBuilderI18n.required}</label>
                     <label class="dmr-switch">
                         <input type="checkbox" class="f-required" ${req ? 'checked' : ''}>
                         <span class="dmr-slider"></span>
@@ -350,9 +377,17 @@ function renderDynamicTypeOptionsDOM(selectElem, cfg) {
     var box = card.find('.dmr-dynamic-type-box');
     var placeholderInput = card.find('.f-placeholder');
     var placeholderLabel = card.find('.col-placeholder-label');
+    var placeholderItInput = card.find('.f-placeholder-it');
 
     box.empty();
     cfg = cfg || {};
+
+    // Clear date format placeholders if user switches away from 'date'
+    if (type !== 'date') {
+        if (placeholderInput.val() === 'dd/mm/yyyy') {
+            placeholderInput.val('');
+        }
+    }
 
     // 1. DROPDOWN (SELECT) OR RADIO BUTTON
     if (type === 'select' || type === 'radio') {
@@ -360,30 +395,35 @@ function renderDynamicTypeOptionsDOM(selectElem, cfg) {
         placeholderInput.attr('placeholder', 'e.g. Select an option');
 
         var optionsList = cfg.options && cfg.options.length > 0 ? cfg.options : ['Option 1', 'Option 2'];
-        var optionsRows = optionsList.map(function(opt) {
+
+        var optionsRows = optionsList.map(function(opt, idx) {
             return `
-                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                    <input type="text" class="dmr-form-input cfg-opt-val" value="${escapeHtml(opt)}" placeholder="Enter Option value" style="width:260px; height:36px;">
-                    <button type="button" onclick="jQuery(this).parent().remove()" title="Delete option" style="color:#DC2626; background:none; border:none; cursor:pointer; font-size:20px; line-height:1;">&times;</button>
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;" class="cfg-option-row">
+                    <div style="flex:1;">
+                        <input type="text" class="dmr-form-input cfg-opt-val" value="${escapeHtml(opt)}" placeholder="${dmrBuilderI18n.enter_option_en}" style="height:36px; font-size:13px;">
+                    </div>
+                    <button type="button" onclick="jQuery(this).closest('.cfg-option-row').remove()" title="Delete option" style="color:#DC2626; background:none; border:none; cursor:pointer; font-size:22px; line-height:1; padding:0 6px;">&times;</button>
                 </div>
             `;
         }).join('');
 
         box.html(`
             <div class="dmr-drawer-box" style="background:#FFF5F5 !important; border-color:#FFE0E0 !important;">
-                <label style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; color:#D32F2F; margin-bottom:8px; text-transform:uppercase;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="8" y1="6" x2="21" y2="6"></line>
-                        <line x1="8" y1="12" x2="21" y2="12"></line>
-                        <line x1="8" y1="18" x2="21" y2="18"></line>
-                        <line x1="3" y1="6" x2="3.01" y2="6"></line>
-                        <line x1="3" y1="12" x2="3.01" y2="12"></line>
-                        <line x1="3" y1="18" x2="3.01" y2="18"></line>
-                    </svg>
-                    Configure Choices:
-                </label>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#D32F2F; margin:0; text-transform:uppercase;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="8" y1="6" x2="21" y2="6"></line>
+                            <line x1="8" y1="12" x2="21" y2="12"></line>
+                            <line x1="8" y1="18" x2="21" y2="18"></line>
+                            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                        </svg>
+                        ${dmrBuilderI18n.configure_choices}
+                    </label>
+                </div>
                 <div class="options-container">${optionsRows}</div>
-                <button type="button" class="dmr-btn dmr-btn-outline dmr-btn-sm" style="margin-top:6px;" onclick="addOptionRow(this)">+ Add Option Value</button>
+                <button type="button" class="dmr-btn dmr-btn-outline dmr-btn-sm" style="margin-top:6px;" onclick="addOptionRow(this)">${dmrBuilderI18n.add_option_value}</button>
             </div>
         `);
     }
@@ -486,8 +526,23 @@ function renderDynamicTypeOptionsDOM(selectElem, cfg) {
     // Standard text/email/number/date
     else {
         placeholderLabel.text('PLACEHOLDER / DEFAULT');
+
+        // If switching AWAY from date, clear out date formats if they were automatically populated
+        if (type !== 'date') {
+            if (placeholderInput.val() === 'dd/mm/yyyy') {
+                placeholderInput.val('');
+            }
+        }
+
         if (type === 'email') placeholderInput.attr('placeholder', 'Enter the Email');
         else if (type === 'number') placeholderInput.attr('placeholder', 'Enter numeric value');
+        else if (type === 'date') {
+            placeholderLabel.text('DATE FORMAT PLACEHOLDER');
+            placeholderInput.attr('placeholder', 'dd/mm/yyyy');
+            if (!placeholderInput.val() || placeholderInput.val() === 'Enter the value') {
+                placeholderInput.val('dd/mm/yyyy');
+            }
+        }
         else if (type === 'text') placeholderInput.attr('placeholder', 'Enter ' + (card.find('.f-label').val() || 'the value'));
     }
 }
@@ -496,9 +551,11 @@ function addOptionRow(btn) {
     var container = jQuery(btn).siblings('.options-container');
     var count = container.children().length + 1;
     var row = `
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-            <input type="text" class="dmr-form-input cfg-opt-val" value="Option ${count}" placeholder="Enter Option value" style="width:260px; height:36px;">
-            <button type="button" onclick="jQuery(this).parent().remove()" title="Delete option" style="color:#DC2626; background:none; border:none; cursor:pointer; font-size:20px; line-height:1;">&times;</button>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;" class="cfg-option-row">
+            <div style="flex:1;">
+                <input type="text" class="dmr-form-input cfg-opt-val" value="Option ${count}" placeholder="${dmrBuilderI18n.enter_option_en}" style="height:36px; font-size:13px;">
+            </div>
+            <button type="button" onclick="jQuery(this).closest('.cfg-option-row').remove()" title="Delete option" style="color:#DC2626; background:none; border:none; cursor:pointer; font-size:22px; line-height:1; padding:0 6px;">&times;</button>
         </div>
     `;
     container.append(row);
@@ -555,9 +612,11 @@ function extractSectionsPayload() {
 
                 if (type === 'select' || type === 'radio') {
                     var opts = [];
-                    jQuery(this).find('.cfg-opt-val').each(function() {
-                        var v = jQuery(this).val().trim();
-                        if (v) opts.push(v);
+                    jQuery(this).find('.cfg-option-row').each(function() {
+                        var v = jQuery(this).find('.cfg-opt-val').val().trim();
+                        if (v) {
+                            opts.push(v);
+                        }
                     });
                     type_config.options = opts;
                 } else if (type === 'file') {
@@ -674,25 +733,34 @@ function openLivePreviewModal() {
                 var isFull = (f.width === 'full' || f.type === 'address' || f.type === 'textarea');
                 var flexBasis = isFull ? '100%' : 'calc(50% - 10px)';
 
+                var currLang = (document.cookie.match(/(?:^|; )dmr_lang=([^;]*)/) || [])[1] || 'en';
+                var displayLabel = (currLang === 'it' && f.label_it) ? f.label_it : f.label;
+                var displayPlaceholder = (currLang === 'it' && f.placeholder_it) ? f.placeholder_it : f.placeholder;
+
                 var fieldHtml = `
                     <div style="flex:1 1 ${flexBasis}; width:${flexBasis}; min-width:280px; box-sizing:border-box;">
                         <label style="display:block; font-size:14px; font-weight:600; color:#1F2937; margin-bottom:8px;">
-                            ${escapeHtml(f.label)} ${reqStar}
+                            ${escapeHtml(displayLabel)} ${reqStar}
                         </label>
                 `;
 
                 if (f.type === 'select') {
                     var opts = (f.type_config && f.type_config.options) ? f.type_config.options : ['Option 1', 'Option 2'];
-                    fieldHtml += `<select class="dmr-form-input" style="height:44px; border-radius:8px; border-color:#D1D5DB;"><option value="">-- Select --</option>`;
-                    opts.forEach(function(o) {
-                        fieldHtml += `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`;
+                    var optsIt = (f.type_config && f.type_config.options_it) ? f.type_config.options_it : [];
+                    var defSelect = currLang === 'it' ? '-- Seleziona --' : '-- Select --';
+                    fieldHtml += `<select class="dmr-form-input" style="height:44px; border-radius:8px; border-color:#D1D5DB;"><option value="">${defSelect}</option>`;
+                    opts.forEach(function(o, oIdx) {
+                        var oText = (currLang === 'it' && optsIt[oIdx]) ? optsIt[oIdx] : o;
+                        fieldHtml += `<option value="${escapeHtml(o)}">${escapeHtml(oText)}</option>`;
                     });
                     fieldHtml += `</select>`;
                 } else if (f.type === 'radio') {
                     var opts = (f.type_config && f.type_config.options) ? f.type_config.options : ['Option 1', 'Option 2'];
+                    var optsIt = (f.type_config && f.type_config.options_it) ? f.type_config.options_it : [];
                     fieldHtml += `<div style="display:flex; gap:16px; margin-top:6px; flex-wrap:wrap;">`;
-                    opts.forEach(function(o) {
-                        fieldHtml += `<label style="display:inline-flex; align-items:center; gap:6px; font-size:14px; cursor:pointer;"><input type="radio" name="${escapeHtml(f.name)}"> ${escapeHtml(o)}</label>`;
+                    opts.forEach(function(o, oIdx) {
+                        var oText = (currLang === 'it' && optsIt[oIdx]) ? optsIt[oIdx] : o;
+                        fieldHtml += `<label style="display:inline-flex; align-items:center; gap:6px; font-size:14px; cursor:pointer;"><input type="radio" name="${escapeHtml(f.name)}"> ${escapeHtml(oText)}</label>`;
                     });
                     fieldHtml += `</div>`;
                 } else if (f.type === 'checkbox') {

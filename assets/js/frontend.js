@@ -1,4 +1,14 @@
 /* DMR Frontend JS Scripts */
+window.dmrSwitchLanguage = function(lang) {
+    // Set cookie on root path
+    document.cookie = "dmr_lang=" + lang + "; path=/; max-age=" + (30 * 86400);
+
+    // Also update URL with ?lang= parameter and reload immediately for 100% reliable switch
+    var url = new URL(window.location.href);
+    url.searchParams.set('lang', lang);
+    window.location.href = url.toString();
+};
+
 jQuery(document).ready(function($) {
     // Dynamic Registration Form submission
     $('#dmr-dynamic-registration-form').on('submit', function(e) {

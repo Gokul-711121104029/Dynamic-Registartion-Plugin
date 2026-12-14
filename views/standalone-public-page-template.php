@@ -32,7 +32,7 @@ elseif (is_page('member-login')) $current_page = 'login';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo esc_html(get_the_title()); ?> &mdash; Dynamic Registration</title>
-    <link rel="stylesheet" href="<?php echo esc_url(DMR_PLUGIN_URL . 'assets/css/frontend.css?v=2.2'); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url(DMR_PLUGIN_URL . 'assets/css/frontend.css?v=9.0'); ?>">
     <script src="<?php echo esc_url(includes_url('/js/jquery/jquery.min.js')); ?>"></script>
     <script>
         var dmrFront = {
@@ -41,7 +41,7 @@ elseif (is_page('member-login')) $current_page = 'login';
             home_url: "<?php echo esc_url(home_url('/')); ?>"
         };
     </script>
-    <script src="<?php echo esc_url(DMR_PLUGIN_URL . 'assets/js/frontend.js?v=2.2'); ?>"></script>
+    <script src="<?php echo esc_url(DMR_PLUGIN_URL . 'assets/js/frontend.js?v=9.0'); ?>"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -254,15 +254,15 @@ elseif (is_page('member-login')) $current_page = 'login';
     <nav>
         <ul class="dmr-nav">
             <li class="dmr-nav-item <?php echo ($current_page === 'home') ? 'active' : ''; ?>">
-                <a href="<?php echo esc_url($home_url); ?>" class="dmr-nav-link">Home</a>
+                <a href="<?php echo esc_url($home_url); ?>" class="dmr-nav-link"><?php echo esc_html(dmr_t('home')); ?></a>
             </li>
             <li class="dmr-nav-item <?php echo ($current_page === 'about') ? 'active' : ''; ?>">
-                <a href="<?php echo esc_url($about_url); ?>" class="dmr-nav-link">About Us</a>
+                <a href="<?php echo esc_url($about_url); ?>" class="dmr-nav-link"><?php echo esc_html(dmr_t('about_us')); ?></a>
             </li>
             
             <li class="dmr-nav-item <?php echo ($current_page === 'category') ? 'active' : ''; ?>">
                 <a href="<?php echo esc_url($category_url); ?>" class="dmr-nav-link">
-                    Category <span style="font-size:11px;">&#9662;</span>
+                    <?php echo esc_html(dmr_t('category')); ?> <span style="font-size:11px;">&#9662;</span>
                 </a>
                 <?php if (!empty($categories)): ?>
                     <ul class="dmr-dropdown">
@@ -276,7 +276,7 @@ elseif (is_page('member-login')) $current_page = 'login';
                         <?php endforeach; ?>
                         <li style="border-top:1px solid #F3F4F6; margin-top:4px;">
                             <a href="<?php echo esc_url($category_url); ?>" style="color:#D32F2F; font-weight:700;">
-                                View All Categories &rarr;
+                                <?php echo esc_html(dmr_t('view_all_categories')); ?> &rarr;
                             </a>
                         </li>
                     </ul>
@@ -284,20 +284,22 @@ elseif (is_page('member-login')) $current_page = 'login';
             </li>
 
             <li class="dmr-nav-item <?php echo ($current_page === 'contact') ? 'active' : ''; ?>">
-                <a href="<?php echo esc_url($contact_url); ?>" class="dmr-nav-link">Contact Us</a>
+                <a href="<?php echo esc_url($contact_url); ?>" class="dmr-nav-link"><?php echo esc_html(dmr_t('contact_us')); ?></a>
             </li>
         </ul>
     </nav>
 
-    <!-- Always displays "Login" button (never displays "Dashboard" or user status here) -->
-    <div>
+    <!-- Right Controls: Language Switcher + Login Button -->
+    <div style="display:flex; align-items:center; gap:16px;">
+        <?php DMR_i18n::render_language_switcher(); ?>
+
         <a href="<?php echo esc_url($login_url); ?>" class="dmr-btn-login-main">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
                 <polyline points="10 17 15 12 10 7"></polyline>
                 <line x1="15" y1="12" x2="3" y2="12"></line>
             </svg>
-            <span>Login</span>
+            <span><?php echo esc_html(dmr_t('login')); ?></span>
         </a>
     </div>
 </header>
